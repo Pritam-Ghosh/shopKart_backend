@@ -1,0 +1,29 @@
+const express = require("express");
+const dotenv = require("dotenv");
+const mongoose = require("mongoose");
+const { AuthRouter } = require("./router/AuthRouter");
+const cookie = require('cookie-parser')
+
+dotenv.config();
+
+const app = express()
+app.use(express.json());
+app.use(cookie());
+const url = `mongodb+srv://${process.env.DB_NAME}:${process.env.DB_PASSWORD}@cluster0.woyjlpa.mongodb.net/`
+mongoose.connect(url)
+    .then(() => console.log('------Connected!------'));
+
+
+
+
+
+
+app.use("/api/auth",AuthRouter);
+
+
+
+
+const PORT = process.env.PORT
+app.listen(PORT, () => {
+    console.log(`localhost: ${PORT}`)
+})
