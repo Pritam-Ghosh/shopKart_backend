@@ -132,9 +132,57 @@ const handleProfile = async (req, resp) => {
         });
     }
 }
+function generateOTP() {
+    return Math.floor(100000 + Math.random() * 900000);
+}
+const handleForgetPassword = async (req, resp) => {
+    try {
+        const { email } = req.body
+
+        if (!req.body?.email) {
+            return resp.status(200).json({
+                status: "failure",
+                message: "please enter correct email",
+            });
+        }
+        const user = await UserModel.findOne({ email: req.body.email })
+        try {
+            await sendEmail({
+                to: user.email,
+                subject: "Welcome to ShopKart!",
+                text: `Hello ${user.name}, welcome to ShopKart!`,
+                template: "otp.ejs",
+                data: {
+                    name: user.name,
+                    shopUrl: "http://localhost:3000",
+                    year: new Date().getFullYear()
+                }
+            });
+
+            console.log("otp email sent successfully");
+
+        } catch (err) {
+            console.error("Welcome email failed:", err.message);
+        }
+        return resp.status(200).json({
+            status: "success",
+            message: "profile sucessfully",
+            user: user
+        });
+    } catch (err) {
+        return resp.status(500).json({
+            status: "failure",
+            message: "error",
+
+        });
+    }
+}
+
+
 
 module.exports = {
     handleSignup,
     handleLogin,
-    handleProfile
+    handleProfile,
+    handleForgetPassword
 };
