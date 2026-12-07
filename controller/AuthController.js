@@ -132,57 +132,165 @@ const handleProfile = async (req, resp) => {
         });
     }
 }
+
 function generateOTP() {
     return Math.floor(100000 + Math.random() * 900000);
 }
+
 const handleForgetPassword = async (req, resp) => {
     try {
-        const { email } = req.body
+        // const { email } = req.body;
 
-        if (!req.body?.email) {
-            return resp.status(200).json({
+        if (!req.body.email) {
+            return resp.status(400).json({
                 status: "failure",
-                message: "please enter correct email",
+                message: "Please enter your email"
             });
         }
-        const user = await UserModel.findOne({ email: req.body.email })
-        try {
-            await sendEmail({
-                to: user.email,
-                subject: "Welcome to ShopKart!",
-                text: `Hello ${user.name}, welcome to ShopKart!`,
-                template: "otp.ejs",
-                data: {
-                    name: user.name,
-                    shopUrl: "http://localhost:3000",
-                    year: new Date().getFullYear()
-                }
+
+        const user = await UserModel.findOne({ email: req.body.email });
+
+        if (!user) {
+            return resp.status(404).json({
+                status: "failure",
+                message: "User not found"
             });
-
-            console.log("otp email sent successfully");
-
-        } catch (err) {
-            console.error("Welcome email failed:", err.message);
         }
+
+        const otp = String(generateOTP());
+        await user.save({ validateBeforeSave: false });
+        const expiryMinutes = 10;
+
+        user.otp = otp;
+        user.otpExpiry = Date.now() + 1000 * 60 * expiryMinutes;
+
+        await user.save({ validateBeforeSave: false });
+
+        await sendEmail({
+            to: user.email,
+            subject: "ShopKart - Password Reset OTP",
+            text: `Your OTP is ${otp}. It expires in ${expiryMinutes} minutes.`,
+            template: "otp.ejs",
+            data: {
+                name: user.name,
+                otp,
+                expiryMinutes
+            }
+        });
+
         return resp.status(200).json({
             status: "success",
-            message: "profile sucessfully",
-            user: user
+            message: "OTP sent successfully",
+            otp: user.otp
         });
+
     } catch (err) {
+        console.error("Forget password error:", err.message);
+
         return resp.status(500).json({
             status: "failure",
-            message: "error",
-
+            message: "Internal server error"
         });
     }
-}
+};
 
 
+const handleResetPassword = async (req, resp) => {
+    try {
+        const { email, otp, password, confirmPassword } = req.body;
+
+        if (!email || !otp || !password || !confirmPassword) {
+            return resp.status(400).json({
+                status: "failure",
+                message: "Please fill in all fields"
+            });
+        }
+
+        if (password !== confirmPassword) {
+            return resp.status(400).json({
+                status: "failure",
+                message: "Password and confirm password do not match"
+            });
+        }
+
+        const user = await UserModel.findOne({ email });
+        console.log("Database OTP:", user?.otp);
+        console.log("Database OTP Expiry:", user?.otpExpiry);
+        console.log("Received OTP:", otp);
+        if (!user) {
+            return resp.status(404).json({
+                status: "failure",
+                message: "User not found"
+            });
+        }
+
+        if (!user.otp || !user.otpExpiry) {
+            return resp.status(400).json({
+                status: "failure",
+                message: "OTP not found. Please request a new OTP"
+            });
+        }
+
+        if (Date.now() > new Date(user.otpExpiry).getTime()) {
+            return resp.status(401).json({
+                status: "failure",
+                message: "OTP expired. Please request a new OTP"
+            });
+        }
+
+        if (String(user.otp) !== String(otp).trim()) {
+            return resp.status(400).json({
+                status: "failure",
+                message: "Incorrect OTP"
+            });
+        }
+        user.password = password;
+        user.confirmPassword = confirmPassword;
+        user.otp = undefined;
+        user.otpExpiry = undefined;
+
+        await user.save();
+
+        return resp.status(200).json({
+            status: "success",
+            message: "Password reset successfully"
+        });
+
+    } catch (err) {
+        console.error("Reset password error:", err.message);
+
+        return resp.status(500).json({
+            status: "failure",
+            message: "Internal server error"
+        });
+    }
+};
+
+
+const handleLogout = async (req, resp) => {
+    try {
+        resp.clearCookie("userInfo")
+        
+ return resp.status(200).json({
+      status: "success",
+      message: "Logout Successfully",
+ })
+
+    } catch (err) {
+        console.error("Reset password error:", err.message);
+
+        return resp.status(500).json({
+            status: "failure",
+            message: "Internal server error"
+        });
+    }
+};
 
 module.exports = {
     handleSignup,
     handleLogin,
     handleProfile,
-    handleForgetPassword
+    handleForgetPassword,
+    handleResetPassword,
+    handleLogout
 };
