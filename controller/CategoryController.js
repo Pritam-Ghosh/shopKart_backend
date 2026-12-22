@@ -54,7 +54,38 @@ const handleGetAllCategory = async (req, resp) => {
         });
     }
 }
+const handleGetCategory = async (req, resp) => {
+    try {
+   const { id } = req.params;
+        if (!id) {
+            return resp.status(400).json({
+                status: "failure",
+                message: "Category ID is required",
+            });
+        }
 
+
+
+        const getCategory = await CategoryModel.findById(id);
+
+        if (!getCategory) {
+            return resp.status(404).json({
+                status: "failure",
+                message: "Category not found",
+            });
+        }
+
+        return resp.status(200).json({
+            status: "success",
+            message: "Category deleted successfully",
+            category: getCategory,
+        });
+
+
+    } catch (err) {
+        console.error("Welcome email failed:", err.message);
+    }
+}
 
 const handleUpdateCategory = async (req, resp) => {
     try {
@@ -132,6 +163,7 @@ const handleDeleteCategory = async (req, resp) => {
 module.exports = {
     handleCreateCategory,
     handleGetAllCategory,
+    handleGetCategory,
     handleUpdateCategory,
     handleDeleteCategory
 }
