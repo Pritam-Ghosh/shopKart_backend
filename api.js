@@ -6,7 +6,7 @@ const cookie = require('cookie-parser')
 const cors = require('cors');
 const { CategoryRouter } = require("./router/CategoryRouter");
 const { ProductRouter } = require("./router/ProductRouter");
-
+const BannerRouter = require("./router/BannerRouter");
 
 const corsConfig = {
     origin: "http://localhost:3000",
@@ -30,7 +30,7 @@ mongoose.connect(url)
 app.use("/api/auth",AuthRouter);
 app.use("/api/categories", CategoryRouter)
 app.use("/api/product", ProductRouter)
-
+app.use("/api/banner", BannerRouter);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
