@@ -10,6 +10,22 @@ const promisifyJWTverify = promisify(jwt.verify);
 const cookieParser = require("cookie-parser");
 const { CategoryModel } = require("../model/CategoryModel");
 const { ProductModel } = require("../model/ProductModel");
+const cloudinary = require("../service/cloudinary");
+const streamifier = require("streamifier");
+
+const uploadToCloudinary = (buffer) => {
+    return new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+            { folder: "shopkart/products" },
+            (error, result) => {
+                if (error) return reject(error);
+                resolve(result);
+            }
+        );
+
+        streamifier.createReadStream(buffer).pipe(stream);
+    });
+};
 
 const handleCreateProduct = async (req, resp) => {
     try {
@@ -24,10 +40,15 @@ const handleCreateProduct = async (req, resp) => {
             });
         }
 
+        if (req.files && req.files.length > 0) {
+            const uploads = await Promise.all(req.files.map((file) => uploadToCloudinary(file.buffer)));
+            productObject.images = uploads.map((result) => result.secure_url);
+        }
+
         const newProductObject = await ProductModel.create(productObject)
         return resp.status(201).json({
             status: "success",
-            message: "category successfully",
+            message: "product created successfully",
             newObject: newProductObject
         });
 
@@ -148,6 +169,14 @@ const handleUpdateProduct = async (req, resp) => {
         }
 
         const productObject = req.body
+
+        if (req.files && req.files.length > 0) {
+            const uploads = await Promise.all(req.files.map((file) => uploadToCloudinary(file.buffer)));
+            productObject.images = uploads.map((result) => result.secure_url);
+        } else {
+            delete productObject.images;
+        }
+
         const product = await ProductModel.findByIdAndUpdate(id,productObject,{
                 new: true,
                 runValidators: true,
@@ -162,7 +191,7 @@ const handleUpdateProduct = async (req, resp) => {
 
         return resp.status(200).json({
             status: "success",
-            message: "category successfully",
+            message: "product updated successfully",
             product: product
         });
 

@@ -1,6 +1,7 @@
 
 const express = require("express");
 const router = express.Router();
+const upload = require("../middleware/UploadMiddleware");
 
 const {
   handleCreateBanner,
@@ -11,10 +12,10 @@ const {
 } = require("../controller/BannerController");
 
 router
-.post("/create", handleCreateBanner)
+.post("/create", upload.single("image"), handleCreateBanner)
 .get("/getAll", handleGetAllBanners)
 .get("/getActive", handleGetActiveBanners)
-.patch("/update/:id", handleUpdateBanner)
+.patch("/update/:id", upload.single("image"), handleUpdateBanner)
 .delete("/delete/:id", handleDeleteBanner)
 
 module.exports = router;
